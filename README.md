@@ -129,9 +129,24 @@ The detection layer is an alarm system. Even if every check were fooled, paramet
 
 ---
 
+## Deployment (Render.com)
+
+This project includes pre-configured [`render.yaml`](render.yaml), [`Procfile`](Procfile), and [`Dockerfile`](Dockerfile) for 1-click cloud deployment:
+
+1. Push your code to your GitHub repository.
+2. Sign in to [Render.com](https://render.com).
+3. Click **New +** &rarr; **Web Service**.
+4. Connect your GitHub repository: `https://github.com/sumityelmar07/SQL_Injection`.
+5. Render will automatically detect the settings from `render.yaml` / `Procfile`:
+   - **Environment**: Python
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn --workers 2 --bind 0.0.0.0:$PORT run:app`
+6. Click **Deploy Web Service** &mdash; your app will be live with a free `.onrender.com` SSL domain.
+
+---
+
 ## Local / Isolated Use Only
 
-This project is a local demonstration tool. Do not:
-- Deploy it on a public server
+This project is an educational demonstration tool. Do not:
 - Test it against any website you do not own
 - Use the detection module as the sole defense in a production application
