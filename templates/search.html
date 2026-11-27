@@ -1,35 +1,247 @@
 {% extends "base.html" %}
-{% block title %}User Search{% endblock %}
+{% block title %}SQLiShield &bull; Attack Lab{% endblock %}
 
 {% block content %}
-<div class="card">
-  <h2>User Search</h2>
-  <p class="hint">
-    This page is safe to use for demonstration. Try a normal name or an injection
-    payload such as <code>' OR '1'='1</code>. Attacks are detected, blocked, and logged.
-  </p>
+<div class="card" style="border-top:3px solid var(--blue-primary);">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+    <div>
+      <h2><span>⚡</span> SQLiShield &bull; Attack &amp; Defense Lab</h2>
+      <p style="color:var(--text-secondary); font-size:0.95rem; margin-top:0.25rem;">
+        Test queries against the live 4-layer inspection pipeline. Safe queries execute securely via prepared statements; malicious vectors are intercepted, scored, and logged.
+      </p>
+    </div>
+    <span class="badge badge-safe">
+      <span class="pulse-dot"></span> PIPELINE ONLINE
+    </span>
+  </div>
 
-  <form method="POST" action="{{ url_for('profile.search') }}" novalidate>
+  <!-- Interactive Search / Exploit Injector Form -->
+  <form method="POST" action="{{ url_for('profile.search') }}" novalidate id="searchForm" style="margin-top:1rem;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="q">Search username</label>
+    
+    <label for="q" style="display:flex; justify-content:space-between; align-items:center;">
+      <span>Target Query Parameter (<code>username</code>)</span>
+      <span style="font-size:0.75rem; color:var(--text-muted); text-transform:none;">Type or select a payload below</span>
+    </label>
+    
     <div class="search-row">
-      <input type="text" id="q" name="q" value="{{ query | e }}" placeholder="e.g. alice">
-      <button type="submit" class="btn btn-primary">Search</button>
+      <div style="position:relative; flex:1;">
+        <input type="text" id="q" name="q" value="{{ query | e }}"
+               placeholder="e.g., alice or ' OR '1'='1"
+               style="font-family:var(--font-mono); font-size:1rem; padding-left:2.5rem;">
+        <span style="position:absolute; left:1rem; top:0.85rem; color:var(--text-muted); font-size:1rem;">🔎</span>
+      </div>
+      <button type="submit" class="btn btn-primary" id="searchSubmitBtn">
+        <span>⚡</span> Inspect &amp; Execute
+      </button>
     </div>
   </form>
 
-  {% if results is defined and results != [] %}
-    <h3>Results ({{ results | length }})</h3>
-    <table class="data-table">
-      <thead><tr><th>Username</th><th>Email</th></tr></thead>
-      <tbody>
-        {% for row in results %}
-          <tr><td>{{ row.username }}</td><td>{{ row.email }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% elif request.method == 'POST' and results is defined %}
-    <p>No users found.</p>
+  <!-- Quick Attack Payload Testing Playground -->
+  <div class="attack-playground">
+    <div class="playground-title">
+      <span>🎯 Quick-Test Payload Presets (Click to Load)</span>
+    </div>
+
+    <div style="margin-bottom:0.85rem;">
+      <span style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; font-weight:700; display:block; margin-bottom:0.4rem;">
+        Legitimate Queries:
+      </span>
+      <div class="payload-chips">
+        <button type="button" class="payload-btn" onclick="setPayload('alice')">
+          <span>✅ Normal User</span> <code>alice</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload(&quot;O'Brien&quot;)">
+          <span>✅ Apostrophe Name</span> <code>O'Brien</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload('order online')">
+          <span>✅ Natural Phrase</span> <code>order online</code>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <span style="font-size:0.75rem; color:#fb7185; text-transform:uppercase; font-weight:700; display:block; margin-bottom:0.4rem;">
+        Simulated Attack Payloads (Triggers Alerts &amp; Blocking):
+      </span>
+      <div class="payload-chips">
+        <button type="button" class="payload-btn" onclick="setPayload(&quot;' OR '1'='1&quot;)">
+          <span>🚨 Tautology</span> <code>' OR '1'='1</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload(&quot;' UNION SELECT null,null --&quot;)">
+          <span>🚨 UNION Extraction</span> <code>' UNION SELECT null,null --</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload(&quot;'; DROP TABLE users; --&quot;)">
+          <span>🚨 Stacked Query</span> <code>'; DROP TABLE users; --</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload(&quot;' AND SLEEP(5) --&quot;)">
+          <span>🚨 Time-Based Blind</span> <code>' AND SLEEP(5) --</code>
+        </button>
+        <button type="button" class="payload-btn" onclick="setPayload('%27%20OR%20%271%27%3D%271')">
+          <span>🚨 URL-Encoded</span> <code>%27%20OR%20%271%27%3D%271</code>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Multi-Layer Pipeline Telemetry Inspector (When query evaluated) -->
+  {% if telemetry %}
+    <div class="telemetry-card {% if telemetry.decision in ('LIKELY_ATTACK', 'DEFINITE_ATTACK') %}blocked-border{% elif telemetry.decision == 'SUSPICIOUS' %}suspicious-border{% else %}safe-border{% endif %}">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <span style="font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted);">
+            LIVE THREAT TELEMETRY INSPECTION
+          </span>
+          <h3 style="margin-top:0.25rem; margin-bottom:0; color:#ffffff;">
+            Evaluation Outcome: 
+            <span class="badge {% if telemetry.decision in ('LIKELY_ATTACK', 'DEFINITE_ATTACK') %}badge-danger{% elif telemetry.decision == 'SUSPICIOUS' %}badge-warning{% else %}badge-safe{% endif %}">
+              {{ telemetry.decision }}
+            </span>
+          </h3>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase; font-weight:700;">Overall Threat Score</span>
+          <div style="font-size:1.8rem; font-weight:800; font-family:var(--font-mono); color:{% if telemetry.risk_score >= 60 %}#fb7185{% elif telemetry.risk_score >= 30 %}#fbbf24{% else %}#34d399{% endif %};">
+            {{ telemetry.risk_score }}<small style="font-size:1rem; color:var(--text-muted);">/100</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="telemetry-grid">
+        <!-- Layer 1 -->
+        <div class="telemetry-metric-box">
+          <div class="telemetry-metric-title">Layer 1: Normalizer</div>
+          <div style="font-size:0.85rem; color:#cbd5e1; font-family:var(--font-mono); word-break:break-all;">
+            <code>{{ telemetry.normalized }}</code>
+          </div>
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.4rem;">Decoded &amp; Whitespace-Collapsed</div>
+        </div>
+
+        <!-- Layer 2 -->
+        <div class="telemetry-metric-box">
+          <div class="telemetry-metric-title">Layer 2: Signatures</div>
+          <div style="font-size:0.85rem; font-weight:700; color:{% if telemetry.signature_hit %}#fb7185{% else %}#34d399{% endif %};">
+            {% if telemetry.signature_hit %}
+              {% if telemetry.signature_hit is string %}
+                <span class="badge badge-sig">{{ telemetry.signature_hit }}</span>
+              {% else %}
+                {% for h in telemetry.signature_hit %}
+                  <span class="badge badge-sig">{{ h }}</span>
+                {% endfor %}
+              {% endif %}
+            {% else %}
+              <span class="badge badge-safe">✓ Zero Hits</span>
+            {% endif %}
+          </div>
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.4rem;">Score: {{ telemetry.signature_score }}/100</div>
+        </div>
+
+        <!-- Layer 3 -->
+        <div class="telemetry-metric-box">
+          <div class="telemetry-metric-title">Layer 3: Anomaly Engine</div>
+          <div class="telemetry-metric-value" style="color:{% if telemetry.anomaly_score >= 50 %}#fb7185{% elif telemetry.anomaly_score >= 25 %}#fbbf24{% else %}#34d399{% endif %};">
+            {{ telemetry.anomaly_score | int }}
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width:{{ [telemetry.anomaly_score, 100] | min }}%; background:{% if telemetry.anomaly_score >= 50 %}#f43f5e{% elif telemetry.anomaly_score >= 25 %}#f59e0b{% else %}#10b981{% endif %};"></div>
+          </div>
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.4rem;">Entropy &amp; Symbol Density</div>
+        </div>
+
+        <!-- Layer 4 -->
+        <div class="telemetry-metric-box">
+          <div class="telemetry-metric-title">Layer 4: Machine Learning</div>
+          <div class="telemetry-metric-value" style="color:#38bdf8;">
+            {{ (telemetry.ml_score * 100) | round | int }}%
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width:{{ [telemetry.ml_score * 100, 100] | min }}%; background:#38bdf8;"></div>
+          </div>
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.4rem;">TF-IDF + Logistic Regression</div>
+        </div>
+      </div>
+    </div>
   {% endif %}
+
+  <!-- Results Section -->
+  <div style="margin-top:2rem;">
+    {% if results is defined and results != [] %}
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+        <h3>Database Query Output <span class="badge badge-safe">{{ results | length }} Match{{ 'es' if results | length != 1 else '' }}</span></h3>
+        <span style="font-size:0.8rem; color:var(--text-secondary);">Query executed safely with parameterized placeholders: <code>?</code></span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in results %}
+              <tr>
+                <td><span class="badge badge-safe">SAFE</span></td>
+                <td><strong style="color:#ffffff;">{{ row.username }}</strong></td>
+                <td><code>{{ row.email }}</code></td>
+                <td><span class="badge badge-{{ row.role or 'user' }}">{{ (row.role or 'user') | capitalize }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif request.method == 'POST' and results is defined %}
+      <div style="background:rgba(15, 23, 42, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:2rem; text-align:center;">
+        <span style="font-size:2rem; display:block; margin-bottom:0.5rem;">🔍</span>
+        <h4 style="color:#ffffff; margin-bottom:0.25rem;">No Matching User Records Found</h4>
+        <p style="color:var(--text-muted); font-size:0.88rem;">The query executed securely without syntax or runtime errors.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Multi-Layer Pipeline Telemetry Overview -->
+  <div style="margin-top:2.5rem; border-top:1px solid var(--border-subtle); padding-top:1.5rem;">
+    <h4 style="color:var(--text-bright); font-size:0.95rem; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:1rem;">
+      🛡️ Active Multi-Layer Inspection Chain
+    </h4>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
+      <div style="background:rgba(8, 12, 20, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:1rem;">
+        <div style="font-size:0.75rem; color:#38bdf8; font-weight:700;">PHASE 1</div>
+        <div style="font-weight:600; color:#ffffff; font-size:0.88rem;">URL &amp; Case Normalizer</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;">Decodes hex/URL escaping and collapses redundant whitespace</div>
+      </div>
+      <div style="background:rgba(8, 12, 20, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:1rem;">
+        <div style="font-size:0.75rem; color:#6366f1; font-weight:700;">PHASE 2</div>
+        <div style="font-weight:600; color:#ffffff; font-size:0.88rem;">Regex Signatures</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;">Matches tautologies, UNION queries, comment markers, and stacked SQL verbs</div>
+      </div>
+      <div style="background:rgba(8, 12, 20, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:1rem;">
+        <div style="font-size:0.75rem; color:#f59e0b; font-weight:700;">PHASE 3</div>
+        <div style="font-weight:600; color:#ffffff; font-size:0.88rem;">Anomaly Heuristics</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;">Evaluates punctuation density, quote imbalance, and Shannon entropy</div>
+      </div>
+      <div style="background:rgba(8, 12, 20, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:1rem;">
+        <div style="font-size:0.75rem; color:#10b981; font-weight:700;">PHASE 4</div>
+        <div style="font-weight:600; color:#ffffff; font-size:0.88rem;">ML Classifier + DB Guard</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem;">TF-IDF scoring + strict parameterized execution (<code>?</code>)</div>
+      </div>
+    </div>
+  </div>
 </div>
+
+<script>
+  function setPayload(payload) {
+    const input = document.getElementById("q");
+    input.value = payload;
+    input.focus();
+    input.style.borderColor = "#38bdf8";
+    input.style.boxShadow = "0 0 16px rgba(56, 189, 248, 0.5)";
+    setTimeout(() => {
+      input.style.boxShadow = "";
+    }, 600);
+    showToast(`Loaded payload: "${payload}"`, "info");
+  }
+</script>
 {% endblock %}

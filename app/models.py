@@ -88,15 +88,24 @@ def init_db(app):
         """)
         db.commit()
 
-        # Ensure default admin account exists if not present
+        # Ensure default accounts exist if not present
         if not app.config.get("TESTING"):
+            from . import bcrypt
             admin_row = db.execute("SELECT id FROM users WHERE username = 'admin'").fetchone()
             if not admin_row:
-                from . import bcrypt
-                hashed = bcrypt.generate_password_hash("Admin@1234").decode("utf-8")
+                hashed_admin = bcrypt.generate_password_hash("Admin@1234").decode("utf-8")
                 db.execute(
-                    "INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
-                    ("admin", "admin@localhost.local", hashed, "admin"),
+                    "INSERT OR IGNORE INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
+                    ("admin", "admin@sqlishield.local", hashed_admin, "admin"),
+                )
+                db.commit()
+
+            user_row = db.execute("SELECT id FROM users WHERE username = 'user'").fetchone()
+            if not user_row:
+                hashed_user = bcrypt.generate_password_hash("User@1234").decode("utf-8")
+                db.execute(
+                    "INSERT OR IGNORE INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
+                    ("user", "user@sqlishield.local", hashed_user, "user"),
                 )
                 db.commit()
 

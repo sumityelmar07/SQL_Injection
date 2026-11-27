@@ -1,25 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Register{% endblock %}
+{% block title %}Register &bull; Join SQLiShield Security Platform{% endblock %}
 
 {% block content %}
-<div class="card">
-  <h2>Create Account</h2>
-  <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="username">Username</label>
-    <input type="text" id="username" name="username" required autocomplete="username">
+<div class="auth-wrapper" style="max-width:850px;">
+  <div class="auth-form-side">
+    <h2><span>✨</span> Create Account</h2>
+    <p class="hint" style="margin-bottom:1.25rem;">
+      Register a security analyst account on <strong>SQLiShield</strong> to run attack simulations and analyze codebases.
+    </p>
 
-    <label for="email">Email</label>
-    <input type="email" id="email" name="email" required autocomplete="email">
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Choose a username" required autocomplete="username">
 
-    <label for="password">Password <small>(min 8 characters)</small></label>
-    <input type="password" id="password" name="password" required autocomplete="new-password">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" placeholder="name@domain.com" required autocomplete="email">
 
-    <label for="confirm_password">Confirm Password</label>
-    <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+      <label for="password">Password <small style="color:var(--text-muted); text-transform:none;">(minimum 8 characters)</small></label>
+      <input type="password" id="password" name="password" placeholder="••••••••••••" required autocomplete="new-password">
 
-    <button type="submit" class="btn btn-primary">Register</button>
-  </form>
-  <p class="form-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+      <label for="confirm_password">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••••••" required autocomplete="new-password">
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">
+        <span>🚀</span> Register Account
+      </button>
+    </form>
+    <p class="form-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+  </div>
+
+  <div class="auth-banner-side">
+    <div>
+      <div class="hero-logo-wrapper">
+        <img src="{{ url_for('static', filename='img/sqlishield_logo.jpg') }}" alt="SQLiShield Logo" class="hero-logo-img">
+        <div>
+          <h3 style="font-size:1.5rem; margin:0; color:#ffffff; font-weight:800; letter-spacing:-0.02em;">SQLiShield</h3>
+          <span style="font-size:0.75rem; color:#38bdf8; font-family:var(--font-mono); font-weight:700; letter-spacing:0.06em;">NEURAL QUERY SENTINEL</span>
+        </div>
+      </div>
+
+      <div class="brand-badge" style="margin-bottom:1rem;">
+        <span class="pulse-dot"></span> ZERO-TRUST ONBOARDING
+      </div>
+      <p style="color:var(--text-secondary); font-size:0.9rem; line-height:1.6; margin-bottom:1.5rem;">
+        Every account password is encrypted using work-factor 12 bcrypt hashing. No plaintext credentials ever touch persistent storage.
+      </p>
+
+      <div style="background:rgba(8, 12, 20, 0.6); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1rem;">
+        <div style="font-size:0.82rem; font-weight:700; color:#38bdf8; margin-bottom:0.5rem;">ACCOUNT PRIVILEGES:</div>
+        <ul style="font-size:0.8rem; color:var(--text-secondary); padding-left:1.2rem; line-height:1.7;">
+          <li>Interactive User Search Attack Lab</li>
+          <li>Full Static Code Scanner Access</li>
+          <li>Role-Based Access Control (RBAC)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2rem; border-top:1px solid var(--border-subtle); padding-top:1rem;">
+      Note: Administrative permissions require pre-seeded Admin credentials.
+    </div>
+  </div>
 </div>
 {% endblock %}

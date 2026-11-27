@@ -1,16 +1,115 @@
 {% extends "base.html" %}
-{% block title %}Profile{% endblock %}
+{% block title %}Security Profile &bull; {{ user.username }}{% endblock %}
 
 {% block content %}
-<div class="card">
-  <h2>Welcome, {{ user.username }}</h2>
-  <table class="info-table">
-    <tr><th>Username</th><td>{{ user.username }}</td></tr>
-    <tr><th>Email</th>   <td>{{ user.email }}</td></tr>
-    <tr><th>Role</th>    <td><span class="badge badge-{{ user.role }}">{{ user.role }}</span></td></tr>
-  </table>
-  <a href="{{ url_for('profile.search') }}" class="btn btn-secondary" style="margin-top:1rem;">
-    Try the User Search
-  </a>
+<div class="card" style="max-width:850px; margin:0 auto 2rem auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; border-bottom:1px solid var(--border-subtle); padding-bottom:1.5rem; margin-bottom:1.5rem;">
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <div style="width:56px; height:56px; border-radius:var(--radius-md); background:linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.2)); border:1px solid rgba(56, 189, 248, 0.4); display:flex; align-items:center; justify-content:center; font-size:1.75rem;">
+        {% if user.role == 'admin' %}👑{% else %}🛡️{% endif %}
+      </div>
+      <div>
+        <h2 style="margin:0;">Welcome, {{ user.username[:1] | upper ~ user.username[1:] }}</h2>
+        <span style="font-size:0.85rem; color:var(--text-secondary);">
+          {% if user.role == 'admin' %}Administrator &bull; SOC Lead Identity{% else %}Security Analyst &bull; Developer Identity{% endif %}
+        </span>
+      </div>
+    </div>
+    <span class="badge badge-{{ user.role }}" style="font-size:0.85rem; padding:0.4rem 0.9rem;">
+      Role: {{ user.role | capitalize }}
+    </span>
+  </div>
+
+  <!-- Identity Details Table -->
+  <div class="table-scroll" style="margin-bottom:1.5rem;">
+    <table class="data-table">
+      <tbody>
+        <tr>
+          <th style="width:220px; color:var(--text-secondary);">Username</th>
+          <td><strong style="color:#ffffff;">{{ user.username }}</strong></td>
+        </tr>
+        <tr>
+          <th style="color:var(--text-secondary);">Registered Email</th>
+          <td><code>{{ user.email }}</code></td>
+        </tr>
+        <tr>
+          <th style="color:var(--text-secondary);">Authorization Level</th>
+          <td>
+            <span class="badge badge-{{ user.role }}">{{ user.role | capitalize }}</span>
+            {% if user.role == 'admin' %}
+              <small style="color:var(--text-muted); margin-left:0.5rem;">(Root administrative and log-clearing privileges)</small>
+            {% else %}
+              <small style="color:var(--text-muted); margin-left:0.5rem;">(Standard testing and SAST analysis scope)</small>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <th style="color:var(--text-secondary);">Credential Hashing</th>
+          <td><code style="color:#34d399;">Bcrypt (Work-Factor 12)</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Role Permissions & Use Cases (RBAC) -->
+  <div style="background:rgba(8, 12, 20, 0.7); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:1.25rem; margin-bottom:1.75rem;">
+    <h3 style="font-size:1rem; margin-bottom:0.75rem; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
+      <span>🔐</span> Role Permissions &amp; Operational Scope (RBAC)
+    </h3>
+    
+    {% if user.role == 'admin' %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.75rem; font-size:0.84rem;">
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(56, 189, 248, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:var(--blue-primary); display:block; margin-bottom:0.25rem;">👑 SOC Threat Dashboard</strong>
+          <p style="color:var(--text-secondary); margin:0;">Real-time attack log stream, IP tracking, and decision graphs.</p>
+        </div>
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(99, 102, 241, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:#a5b4fc; display:block; margin-bottom:0.25rem;">🧠 ML Evaluation Telemetry</strong>
+          <p style="color:var(--text-secondary); margin:0;">Inspect model accuracy, recall, and confusion matrix heatmap.</p>
+        </div>
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(244, 63, 94, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:#fb7185; display:block; margin-bottom:0.25rem;">🗑️ Log Retention Controls</strong>
+          <p style="color:var(--text-secondary); margin:0;">Purge attack log records older than 7 days for maintenance.</p>
+        </div>
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(16, 185, 129, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:#34d399; display:block; margin-bottom:0.25rem;">⚡ Attack Lab &amp; SAST Scanner</strong>
+          <p style="color:var(--text-secondary); margin:0;">Full unrestricted access to testing labs and code auditing.</p>
+        </div>
+      </div>
+    {% else %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.75rem; font-size:0.84rem;">
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(16, 185, 129, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:#34d399; display:block; margin-bottom:0.25rem;">⚡ Attack Simulation Lab</strong>
+          <p style="color:var(--text-secondary); margin:0;">Test injection vectors against the 4-layer inspection pipeline.</p>
+        </div>
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(56, 189, 248, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:var(--blue-primary); display:block; margin-bottom:0.25rem;">🔍 SAST Static Code Scanner</strong>
+          <p style="color:var(--text-secondary); margin:0;">Audit source code files and export remediation security reports.</p>
+        </div>
+        <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(245, 158, 11, 0.25); border-radius:var(--radius-sm); padding:0.85rem;">
+          <strong style="color:#fbbf24; display:block; margin-bottom:0.25rem;">🚫 Admin Endpoints Restricted</strong>
+          <p style="color:var(--text-secondary); margin:0;">Access to <code>/admin/</code> is blocked with HTTP 403 Forbidden to enforce RBAC.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Quick Action Navigation -->
+  <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+    <a href="{{ url_for('profile.search') }}" class="btn btn-primary">
+      <span>⚡</span> Launch Attack Lab (Search)
+    </a>
+    <a href="{{ url_for('scanner.scanner') }}" class="btn btn-secondary">
+      <span>🔍</span> Run Code Scanner (SAST)
+    </a>
+    {% if user.role == 'admin' %}
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+        <span>📊</span> Open Admin Dashboard
+      </a>
+      <a href="{{ url_for('admin.metrics') }}" class="btn btn-secondary">
+        <span>🧠</span> View ML Telemetry
+      </a>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

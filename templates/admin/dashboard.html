@@ -1,9 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}SOC Dashboard &bull; SQLiShield Threat Intelligence{% endblock %}
 
 {% block content %}
-<h2>Admin Dashboard</h2>
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+  <div>
+    <h2><span>📊</span> Admin Dashboard &bull; Security Operations Center</h2>
+    <p style="color:var(--text-secondary); font-size:0.95rem; margin-top:0.25rem;">
+      Real-time threat monitoring, attack log telemetry, and heuristic anomaly metrics.
+    </p>
+  </div>
+  <div style="display:flex; gap:0.5rem; align-items:center;">
+    <button type="button" class="btn-copy" onclick="exportLogsCSV()" style="padding:0.4rem 0.85rem; font-size:0.82rem;">
+      <span>📥</span> Export Logs (CSV)
+    </button>
+    <span class="badge badge-safe">
+      <span class="pulse-dot"></span> LIVE INGESTION
+    </span>
+  </div>
+</div>
 
+<!-- Hero Stat Cards -->
 <div class="stats-grid">
   <div class="stat-card">
     <div class="stat-value">{{ stats.total }}</div>
@@ -19,62 +35,114 @@
   </div>
 </div>
 
+<!-- Charts Row -->
 <div class="charts-row">
   <div class="chart-box">
-    <h3>Events by Endpoint</h3>
-    <canvas id="endpointChart"></canvas>
+    <h3><span>📈</span> Events by Endpoint</h3>
+    <canvas id="endpointChart" style="max-height:260px;"></canvas>
   </div>
   <div class="chart-box">
-    <h3>Decision Distribution</h3>
-    <canvas id="decisionChart"></canvas>
+    <h3><span>🎯</span> Decision Distribution</h3>
+    <canvas id="decisionChart" style="max-height:260px;"></canvas>
   </div>
 </div>
 
+<!-- Attack Log Feed Card with Real-Time Filter Toolbar -->
 <div class="card">
-  <h3>Recent Attack Log <small>(last 200)</small></h3>
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+    <div>
+      <h3 style="margin:0;"><span>🚨</span> Recent Attack &amp; Security Event Logs <small style="color:var(--text-muted);">(Last 200)</small></h3>
+      <span id="filterCount" style="font-size:0.8rem; color:var(--text-secondary);">Showing {{ logs | length }} of {{ logs | length }} recorded events</span>
+    </div>
+  </div>
+
+  <!-- Live Filter Toolbar -->
+  <div class="dashboard-toolbar">
+    <div class="filter-pills">
+      <button type="button" class="filter-btn active" id="filterAll" onclick="setDecisionFilter('all')">
+        All ({{ logs | length }})
+      </button>
+      <button type="button" class="filter-btn" id="filterBlocked" onclick="setDecisionFilter('blocked')">
+        🔴 Blocked ({{ stats.blocked }})
+      </button>
+      <button type="button" class="filter-btn" id="filterSuspicious" onclick="setDecisionFilter('suspicious')">
+        🟡 Suspicious ({{ stats.suspicious }})
+      </button>
+      <button type="button" class="filter-btn" id="filterSafe" onclick="setDecisionFilter('safe')">
+        🟢 Safe
+      </button>
+    </div>
+
+    <div class="search-input-wrapper">
+      <span class="search-icon-inside">🔍</span>
+      <input type="text" id="logSearchInput" onkeyup="filterLogRows()" placeholder="Filter logs by IP, payload, or endpoint...">
+    </div>
+  </div>
+
   <div class="table-scroll">
-    <table class="data-table small">
+    <table class="data-table small" id="attackLogTable">
       <thead>
         <tr>
-          <th>Time</th><th>IP</th><th>Endpoint</th>
-          <th>Risk</th><th>Anomaly</th><th>ML%</th><th>Decision</th><th>Signature</th><th>Input (truncated)</th>
+          <th>Time (UTC)</th>
+          <th>Source IP</th>
+          <th>Target Endpoint</th>
+          <th>Risk Score</th>
+          <th>Anomaly Score</th>
+          <th>ML Probability</th>
+          <th>Decision</th>
+          <th>Signature Hits</th>
+          <th>Payload (Truncated)</th>
         </tr>
       </thead>
       <tbody>
         {% for row in logs %}
-        <tr class="row-{{ row['decision'] | lower }}">
-          <td>{{ row['timestamp'] }}</td>
-          <td>{{ row['source_ip'] }}</td>
-          <td>{{ row['endpoint'] }}</td>
-          <td>{{ row['risk_score'] }}</td>
+        <tr class="row-{{ row['decision'] | lower }} log-row" data-decision="{{ row['decision'] | lower }}">
+          <td style="font-family:var(--font-mono); font-size:0.8rem; white-space:nowrap;">{{ row['timestamp'] }}</td>
+          <td><code>{{ row['source_ip'] }}</code></td>
+          <td><code style="color:var(--blue-primary);">{{ row['endpoint'] }}</code></td>
+          <td>
+            {% set r_val = (row['risk_score'] or 0) | int %}
+            <span class="badge {% if r_val >= 60 %}badge-danger{% elif r_val >= 30 %}badge-warning{% else %}badge-safe{% endif %}">
+              {{ row['risk_score'] }}
+            </span>
+          </td>
           <td>{{ (row['anomaly_score'] or 0) | int }}</td>
-          <td>{{ ((row['ml_score'] or 0) * 100) | round | int }}%</td>
+          <td><strong style="color:#ffffff;">{{ ((row['ml_score'] or 0) * 100) | round | int }}%</strong></td>
           <td><span class="badge badge-{{ row['decision'] | lower }}">{{ row['decision'] }}</span></td>
           <td>
             {% set hits = row['signature_hit'] | parse_sig_hits %}
             {% if hits %}
               {% for h in hits %}<span class="badge badge-sig">{{ h }}</span> {% endfor %}
-            {% else %}—{% endif %}
+            {% else %}
+              <span style="color:var(--text-muted);">—</span>
+            {% endif %}
           </td>
           <td><code>{{ (row['raw_input'] or '')[:60] }}</code></td>
         </tr>
         {% else %}
-        <tr><td colspan="9">No events recorded yet.</td></tr>
+        <tr><td colspan="9" style="text-align:center; padding:2rem; color:var(--text-muted);">No events recorded yet. Run a test attack in the <a href="{{ url_for('profile.search') }}" style="color:var(--blue-primary);">Attack Lab</a>.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
+<!-- Admin Management Controls -->
 <div class="admin-actions">
   <form method="post" action="{{ url_for('admin.clear_log') }}"
         onsubmit="return confirm('Delete all log entries older than 7 days?');"
         style="display:inline;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn-danger">Clear Logs &gt; 7 Days Old</button>
+    <button type="submit" class="btn btn-danger">
+      <span>🗑️</span> Clear Logs &gt; 7 Days Old
+    </button>
   </form>
-  <a href="{{ url_for('admin.metrics') }}" class="btn btn-secondary">View ML Metrics</a>
-  <a href="{{ url_for('profile.search') }}" class="btn btn-secondary">Test Search Demo</a>
+  <a href="{{ url_for('admin.metrics') }}" class="btn btn-secondary">
+    <span>🧠</span> View ML Telemetry &amp; Confusion Matrix
+  </a>
+  <a href="{{ url_for('profile.search') }}" class="btn btn-secondary">
+    <span>⚡</span> Launch Attack Test Lab
+  </a>
 </div>
 {% endblock %}
 
@@ -83,5 +151,77 @@
 <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 <script>
   initCharts({{ stats_json | safe }});
+
+  let currentDecisionFilter = 'all';
+
+  function setDecisionFilter(filter) {
+    currentDecisionFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    if (filter === 'all') document.getElementById('filterAll').classList.add('active');
+    else if (filter === 'blocked') document.getElementById('filterBlocked').classList.add('active');
+    else if (filter === 'suspicious') document.getElementById('filterSuspicious').classList.add('active');
+    else if (filter === 'safe') document.getElementById('filterSafe').classList.add('active');
+    filterLogRows();
+  }
+
+  function filterLogRows() {
+    const term = (document.getElementById("logSearchInput").value || "").toLowerCase().trim();
+    const rows = document.querySelectorAll(".log-row");
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const decision = row.getAttribute("data-decision") || "";
+      let matchesFilter = false;
+
+      if (currentDecisionFilter === 'all') {
+        matchesFilter = true;
+      } else if (currentDecisionFilter === 'blocked') {
+        matchesFilter = (decision === 'likely_attack' || decision === 'definite_attack');
+      } else if (currentDecisionFilter === 'suspicious') {
+        matchesFilter = (decision === 'suspicious');
+      } else if (currentDecisionFilter === 'safe') {
+        matchesFilter = (decision === 'safe');
+      }
+
+      const rowText = row.textContent.toLowerCase();
+      const matchesSearch = !term || rowText.includes(term);
+
+      if (matchesFilter && matchesSearch) {
+        row.style.display = "";
+        visibleCount++;
+      } else {
+        row.style.display = "none";
+      }
+    });
+
+    const filterCounter = document.getElementById("filterCount");
+    if (filterCounter) {
+      filterCounter.textContent = `Showing ${visibleCount} of ${rows.length} recorded events`;
+    }
+  }
+
+  function exportLogsCSV() {
+    const rows = document.querySelectorAll("#attackLogTable tr");
+    if (!rows.length) return;
+    let csv = [];
+    rows.forEach(row => {
+      if (row.style.display === "none") return;
+      let cols = [];
+      row.querySelectorAll("th, td").forEach(cell => {
+        let text = cell.innerText.replace(/"/g, '""').trim();
+        cols.push(`"${text}"`);
+      });
+      csv.push(cols.join(","));
+    });
+
+    const blob = new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `SQLiShield_Attack_Logs_${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported logs to CSV!", "success");
+  }
 </script>
 {% endblock %}

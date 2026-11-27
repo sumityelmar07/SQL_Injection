@@ -1,6 +1,6 @@
-# SQL Injection Detection and Prevention Framework
+# SQLiShield — SQL Injection Detection and Prevention Framework
 
-A college-level project demonstrating layered defense against SQL injection attacks.
+An enterprise-grade cyber-defense platform and demonstration framework for multi-layered defense against SQL injection attacks, featuring real-time detection, anomaly scoring, ML classification, and SAST source code auditing.
 
 ---
 
@@ -43,11 +43,12 @@ python3 run.py
 
 Open http://127.0.0.1:5000 in your browser.
 
-### 4. Pre-seeded admin account
+### 4. Pre-seeded demo accounts
 
-| Username | Password  | Role  |
-|----------|-----------|-------|
-| admin    | Admin@1234 | admin |
+| Username | Password   | Role  | Operational Scope / Use Case |
+|:---|:---|:---|:---|
+| `admin`  | `Admin@1234` | `admin` | Full SOC Dashboard, ML Telemetry, Log Purging, Attack Lab, SAST Scanner |
+| `user`   | `User@1234`  | `user`  | Attack Simulation Lab, SAST Source Code Scanner, Analyst Profile |
 
 Register any additional accounts through the `/register` page.
 

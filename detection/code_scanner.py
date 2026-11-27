@@ -383,22 +383,28 @@ def scan_source_code(code_text: str, filename: str = "source_code.py") -> ScanRe
     # -----------------------------------------------------------------------
     # Compute Overall File Risk
     # -----------------------------------------------------------------------
+    n_findings = len(findings)
+    n_safe = len(safe_practices)
     if any(f.severity == "CRITICAL" for f in findings):
         overall_risk = "CRITICAL"
         overall_score = max(f.risk_score for f in findings)
-        summary = f"CRITICAL: Found {len(findings)} potential SQL injection vulnerability(ies). Immediate remediation required!"
+        noun = "vulnerability" if n_findings == 1 else "vulnerabilities"
+        summary = f"CRITICAL: Found {n_findings} potential SQL injection {noun}. Immediate remediation required!"
     elif any(f.severity == "HIGH" for f in findings):
         overall_risk = "HIGH"
         overall_score = max(f.risk_score for f in findings)
-        summary = f"HIGH RISK: Found {len(findings)} suspicious query construction(s) that may permit SQL injection."
+        noun = "construction" if n_findings == 1 else "constructions"
+        summary = f"HIGH RISK: Found {n_findings} suspicious query {noun} that may permit SQL injection."
     elif any(f.severity == "MEDIUM" for f in findings):
         overall_risk = "MEDIUM"
         overall_score = max(f.risk_score for f in findings)
-        summary = f"MEDIUM RISK: Found {len(findings)} pattern(s) requiring security review."
+        noun = "pattern" if n_findings == 1 else "patterns"
+        summary = f"MEDIUM RISK: Found {n_findings} {noun} requiring security review."
     elif safe_practices and not findings:
         overall_risk = "SAFE"
         overall_score = 0
-        summary = f"SAFE: Verified {len(safe_practices)} safe parameterized SQL pattern(s). No injection vulnerabilities found."
+        noun = "pattern" if n_safe == 1 else "patterns"
+        summary = f"SAFE: Verified {n_safe} safe parameterized SQL {noun}. No injection vulnerabilities found."
     else:
         overall_risk = "SAFE"
         overall_score = 0

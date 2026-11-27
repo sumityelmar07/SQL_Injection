@@ -1,56 +1,166 @@
 {% extends "base.html" %}
-{% block title %}ML Metrics{% endblock %}
+{% block title %}ML Telemetry &bull; Model Evaluation Metrics{% endblock %}
 
 {% block content %}
-<div class="card">
-  <h2>ML Model Evaluation Metrics</h2>
+<div class="card" style="border-top:3px solid var(--indigo-primary);">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h2><span>🧠</span> ML Model Evaluation Telemetry</h2>
+      <p style="color:var(--text-secondary); font-size:0.95rem; margin-top:0.25rem;">
+        Classifier performance metrics for the TF-IDF character n-gram + Logistic Regression detection layer.
+      </p>
+    </div>
+    <span class="badge badge-safe">
+      <span class="pulse-dot"></span> MODEL LOADED (4,000 SAMPLES)
+    </span>
+  </div>
 
   {% if metrics %}
-    <p>Evaluated on <strong>{{ metrics.test_samples }}</strong> samples from
-       <strong>{{ metrics.eval_source if metrics.eval_source else "held-out test split" }}</strong>.</p>
+    <p class="hint" style="margin-bottom:1.5rem;">
+      Evaluated on <strong>{{ metrics.test_samples }}</strong> samples from
+      <strong>{{ metrics.eval_source if metrics.eval_source else "the held-out test split" }}</strong>.
+    </p>
 
-    <table class="info-table">
-      <tr><th>Accuracy</th>             <td>{{ "%.4f" % metrics.accuracy }}</td></tr>
-      <tr><th>Precision</th>            <td>{{ "%.4f" % metrics.precision }}</td></tr>
-      <tr><th>Recall</th>               <td>{{ "%.4f" % metrics.recall }}</td></tr>
-      <tr><th>F1 Score</th>             <td>{{ "%.4f" % metrics.f1 }}</td></tr>
-      <tr><th>False-Positive Rate</th>  <td>{{ "%.4f" % (metrics.false_positive_rate or 0) }}</td></tr>
-      <tr><th>ROC-AUC</th>              <td>{{ "%.4f" % metrics.roc_auc }}</td></tr>
-    </table>
+    <!-- Visual Key Metric Cards -->
+    <div class="metrics-hero-grid">
+      <div class="metric-gauge-card">
+        <div class="metric-score">{{ "%.4f" % metrics.accuracy }}</div>
+        <div class="metric-title">Accuracy</div>
+      </div>
+      <div class="metric-gauge-card">
+        <div class="metric-score" style="color:#34d399;">{{ "%.4f" % metrics.precision }}</div>
+        <div class="metric-title">Precision</div>
+      </div>
+      <div class="metric-gauge-card">
+        <div class="metric-score" style="color:#a78bfa;">{{ "%.4f" % metrics.recall }}</div>
+        <div class="metric-title">Recall</div>
+      </div>
+      <div class="metric-gauge-card">
+        <div class="metric-score" style="color:#38bdf8;">{{ "%.4f" % metrics.f1 }}</div>
+        <div class="metric-title">F1 Score</div>
+      </div>
+      <div class="metric-gauge-card">
+        <div class="metric-score" style="color:#fbbf24;">{{ "%.4f" % (metrics.false_positive_rate or 0) }}</div>
+        <div class="metric-title">False-Positive Rate</div>
+      </div>
+      <div class="metric-gauge-card">
+        <div class="metric-score" style="color:#f472b6;">{{ "%.4f" % metrics.roc_auc }}</div>
+        <div class="metric-title">ROC-AUC</div>
+      </div>
+    </div>
 
-    <h3>Confusion Matrix</h3>
-    <p><em>Rows = actual class, Columns = predicted class</em></p>
-    <table class="data-table small">
-      <thead><tr><th></th><th>Predicted Normal</th><th>Predicted Injection</th></tr></thead>
-      <tbody>
-        <tr>
-          <th>Actual Normal</th>
-          <td>{{ metrics.confusion_matrix[0][0] }} (TN)</td>
-          <td>{{ metrics.confusion_matrix[0][1] }} (FP)</td>
-        </tr>
-        <tr>
-          <th>Actual Injection</th>
-          <td>{{ metrics.confusion_matrix[1][0] }} (FN)</td>
-          <td>{{ metrics.confusion_matrix[1][1] }} (TP)</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Detailed Metrics Table -->
+    <h3><span>📋</span> Summary Metrics Breakdown</h3>
+    <div class="table-scroll" style="margin-bottom:2rem;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Metric Indicator</th>
+            <th>Calculated Value</th>
+            <th>Target Benchmark</th>
+            <th>Operational Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Accuracy</strong></td>
+            <td><code style="color:#38bdf8; font-weight:700;">{{ "%.4f" % metrics.accuracy }}</code></td>
+            <td><span class="badge badge-safe">&gt; 0.98</span></td>
+            <td>Overall fraction of payloads and normal inputs correctly identified</td>
+          </tr>
+          <tr>
+            <td><strong>Precision</strong></td>
+            <td><code style="color:#34d399; font-weight:700;">{{ "%.4f" % metrics.precision }}</code></td>
+            <td><span class="badge badge-safe">&gt; 0.99</span></td>
+            <td>Minimizes false alarms: flagged attacks are verified real threats</td>
+          </tr>
+          <tr>
+            <td><strong>Recall</strong></td>
+            <td><code style="color:#a78bfa; font-weight:700;">{{ "%.4f" % metrics.recall }}</code></td>
+            <td><span class="badge badge-safe">&gt; 0.99</span></td>
+            <td>Minimizes missed attacks: intercepts evasion variants</td>
+          </tr>
+          <tr>
+            <td><strong>F1 Score</strong></td>
+            <td><code style="color:#38bdf8; font-weight:700;">{{ "%.4f" % metrics.f1 }}</code></td>
+            <td><span class="badge badge-safe">&gt; 0.99</span></td>
+            <td>Harmonic mean balancing precision and recall</td>
+          </tr>
+          <tr>
+            <td><strong>False-Positive Rate</strong></td>
+            <td><code style="color:#fbbf24; font-weight:700;">{{ "%.4f" % (metrics.false_positive_rate or 0) }}</code></td>
+            <td><span class="badge badge-safe">&lt; 0.01</span></td>
+            <td>Prevents legitimate users (e.g., O'Brien) from being blocked</td>
+          </tr>
+          <tr>
+            <td><strong>ROC-AUC</strong></td>
+            <td><code style="color:#f472b6; font-weight:700;">{{ "%.4f" % metrics.roc_auc }}</code></td>
+            <td><span class="badge badge-safe">&gt; 0.99</span></td>
+            <td>Separation quality across all probability thresholds</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Confusion Matrix Heatmap -->
+    <h3><span>🎯</span> Confusion Matrix</h3>
+    <p style="color:var(--text-secondary); font-size:0.88rem; margin-bottom:0.75rem;">
+      <em>Rows = Ground-Truth Class &bull; Columns = Classifier Prediction</em>
+    </p>
+    
+    <div class="table-scroll" style="max-width:650px; margin-bottom:1.5rem;">
+      <table class="data-table small" style="text-align:center;">
+        <thead>
+          <tr>
+            <th style="text-align:left;">Ground Truth</th>
+            <th style="background:rgba(16, 185, 129, 0.15); color:#34d399;">Predicted Normal</th>
+            <th style="background:rgba(244, 63, 94, 0.15); color:#fb7185;">Predicted Injection</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th style="text-align:left; background:rgba(15, 23, 42, 0.8);">Actual Normal</th>
+            <td style="background:rgba(16, 185, 129, 0.1); font-weight:700; color:#34d399; font-size:1.05rem;">
+              {{ metrics.confusion_matrix[0][0] }} (TN)
+            </td>
+            <td style="background:rgba(244, 63, 94, 0.05); color:#fb7185;">
+              {{ metrics.confusion_matrix[0][1] }} (FP)
+            </td>
+          </tr>
+          <tr>
+            <th style="text-align:left; background:rgba(15, 23, 42, 0.8);">Actual Injection</th>
+            <td style="background:rgba(244, 63, 94, 0.05); color:#fb7185;">
+              {{ metrics.confusion_matrix[1][0] }} (FN)
+            </td>
+            <td style="background:rgba(16, 185, 129, 0.1); font-weight:700; color:#34d399; font-size:1.05rem;">
+              {{ metrics.confusion_matrix[1][1] }} (TP)
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <div class="explainer">
-      <strong>What these numbers mean:</strong>
+      <strong style="color:#ffffff;">What these telemetry numbers represent:</strong>
       <ul>
-        <li><strong>Precision</strong>: of all inputs the model flagged as injection, this fraction were actually injections. High precision = few false alarms.</li>
-        <li><strong>Recall</strong>: of all actual injections in the test set, the model caught this fraction. High recall = few missed attacks.</li>
-        <li><strong>F1</strong>: harmonic mean of precision and recall — a single number summarising both.</li>
-        <li><strong>False-Positive Rate</strong>: fraction of legitimate inputs wrongly flagged as injection. Low FPR means fewer innocent users are blocked.</li>
-        <li><strong>ROC-AUC</strong>: how well the model separates the two classes across all thresholds. 1.0 is perfect; 0.5 is random.</li>
+        <li><strong>Precision:</strong> Of all inputs the model flagged as injection, this fraction represents actual injections. High precision means fewer false alarms.</li>
+        <li><strong>Recall:</strong> Of all actual injections in the test set, the model caught this fraction. High recall means fewer missed attacks.</li>
+        <li><strong>F1 Score:</strong> Harmonic mean of precision and recall &mdash; a single metric summarizing both.</li>
+        <li><strong>False-Positive Rate:</strong> Fraction of legitimate inputs wrongly flagged as injection. A low FPR means fewer innocent users are blocked.</li>
+        <li><strong>ROC-AUC:</strong> How well the model separates the two classes across all thresholds (1.0 is perfect; 0.5 is random).</li>
       </ul>
     </div>
 
   {% else %}
-    <p>No metrics found. Run <code>python ml/evaluate.py</code> first.</p>
+    <p style="padding:2rem; text-align:center; color:var(--text-muted);">
+      No metrics found. Run <code>python ml/evaluate.py</code> first to generate telemetry metrics.
+    </p>
   {% endif %}
 
-  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+  <div style="margin-top:2rem;">
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+      <span>⬅️</span> Back to Dashboard
+    </a>
+  </div>
 </div>
 {% endblock %}

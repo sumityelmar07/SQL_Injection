@@ -29,11 +29,13 @@ def search():
     """
     results = []
     query_term = ""
+    telemetry = None
 
     if request.method == "POST":
         query_term = request.form.get("q", "").strip()
 
         result = inspect(query_term)
+        telemetry = result
 
         if result["decision"] in ("SUSPICIOUS", "LIKELY_ATTACK", "DEFINITE_ATTACK"):
             log_attack(
@@ -56,9 +58,9 @@ def search():
             # not concatenated into the SQL string.
             db = get_db()
             rows = db.execute(
-                "SELECT username, email FROM users WHERE username LIKE ?",
+                "SELECT username, email, role FROM users WHERE username LIKE ?",
                 (f"%{query_term}%",),
             ).fetchall()
             results = [dict(r) for r in rows]
 
-    return render_template("search.html", results=results, query=query_term)
+    return render_template("search.html", results=results, query=query_term, telemetry=telemetry)
